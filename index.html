@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FP&M Estimator</title>
+
+<style>
+  body {
+    margin: 0;
+    font-family: Arial;
+    background: #f4f4f4;
+  }
+
+  .header {
+    background: #c5050c;
+    color: white;
+    padding: 14px;
+    text-align: center;
+    font-weight: bold;
+  }
+
+  .sub {
+    background: #2b2b2b;
+    color: #fff;
+    font-size: 12px;
+    text-align: center;
+    padding: 6px;
+  }
+
+  .container {
+    padding: 10px;
+    max-width: 700px;
+    margin: auto;
+  }
+
+  .card {
+    background: white;
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 12px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.12);
+    border-left: 5px solid #c5050c;
+  }
+
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 10px 0;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .label {
+    font-weight: bold;
+    font-size: 14px;
+    flex: 1;
+  }
+
+  select {
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+  }
+
+  button {
+    padding: 10px 12px;
+    border: none;
+    border-radius: 8px;
+    background: #c5050c;
+    color: white;
+    font-size: 14px;
+  }
+
+  button:active {
+    background: #8d0308;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .value {
+    min-width: 35px;
+    text-align: center;
+    font-weight: bold;
+  }
+
+  .total {
+    text-align: center;
+    font-size: 22px;
+    font-weight: bold;
+    color: #c5050c;
+    margin: 15px 0;
+  }
+
+  .add {
+    width: 100%;
+    padding: 14px;
+    font-size: 16px;
+  }
+</style>
+</head>
+
+<body>
+
+<div class="header">UW–Madison FP&M Estimator</div>
+<div class="sub">Mobile Field Takeoff Tool</div>
+
+<div class="container">
+
+<div id="lines"></div>
+
+<button class="add" onclick="addLine()">+ Add Line</button>
+
+<div class="total" id="total">Total Hours: 0.00</div>
+
+</div>
+
+<script>
+
+let lines = [];
+
+function newLine() {
+  return {
+    pipeSize: 2,
+    length: 100,
+    f45: 0,
+    f90: 0,
+    saddles: 0,
+    thickness: 1.5,
+    difficulty: 3
+  };
+}
+
+function addLine() {
+  lines.push(newLine());
+  render();
+}
+
+function removeLine(i) {
+  lines.splice(i, 1);
+  render();
+}
+
+function change(i, field, val) {
+  lines[i][field] += val;
+
+  if (field === "length") {
+    lines[i][field] = Math.max(0, Math.round(lines[i][field] / 3) * 3);
+  } else {
+    if (lines[i][field] < 0) lines[i][field] = 0;
+  }
+
+  render();
+}
+
+function setVal(i, field, val) {
+  lines[i][field] = parseFloat(val);
+  render();
+}
+
+function calc(l) {
+  let base = l.length * 0.08;
+  let fittings =
+    (l.f45 * 0.35) +
+    (l.f90 * 0.6) +
+    (l.saddles * 0.75);
+
+  let diff = 1 + ((l.difficulty - 1) * 0.15);
+  let ins = 1 + (l.thickness * 0.12);
+
+  return (base + fittings) * diff * ins;
+}
+
+function render() {
+
+  let html = "";
+  let total = 0;
+
+  lines.forEach((l, i) => {
+
+    let hrs = calc(l);
+    total += hrs;
+
+    html += `
+    <div class="card">
+
+      <div class="row">
+        <div class="label">Line ${i+1}</div>
+        <div>${hrs.toFixed(2)} hrs</div>
+      </div>
+
+      <div class="row">
+        <div class="label">Pipe</div>
+        <select onchange="setVal(${i},'pipeSize',this.value)">
+          ${[0.5,0.75,1,1.25,1.5,2,2.5,3,4,6,8,10,12].map(v =>
+            `<option value="${v}" ${l.pipeSize==v?'selected':''}>${v}"</option>`
+          ).join('')}
+        </select>
+      </div>
+
+      <div class="row">
+        <div class="label">Length</div>
+        <div class="controls">
+          <button onclick="change(${i},'length',-3)">-</button>
+          <div class="value">${l.length}</div>
+          <button onclick="change(${i},'length',3)">+</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="label">45°</div>
+        <div class="controls">
+          <button onclick="change(${i},'f45',-1)">-</button>
+          <div class="value">${l.f45}</div>
+          <button onclick="change(${i},'f45',1)">+</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="label">90°</div>
+        <div class="controls">
+          <button onclick="change(${i},'f90',-1)">-</button>
+          <div class="value">${l.f90}</div>
+          <button onclick="change(${i},'f90',1)">+</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="label">Saddles</div>
+        <div class="controls">
+          <button onclick="change(${i},'saddles',-1)">-</button>
+          <div class="value">${l.saddles}</div>
+          <button onclick="change(${i},'saddles',1)">+</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="label">Difficulty</div>
+        <select onchange="setVal(${i},'difficulty',this.value)">
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3" selected>3</option>
+          <option value="4">4</option>
+          <option value="5">5</option>
+        </select>
+      </div>
+
+      <button onclick="removeLine(${i})">Delete Line</button>
+
+    </div>`;
+  });
+
+  document.getElementById("lines").innerHTML = html;
+  document.getElementById("total").innerText =
+    "Total Hours: " + total.toFixed(2);
+}
+
+addLine();
+
+</script>
+
+</body>
+</html>
